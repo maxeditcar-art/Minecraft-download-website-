@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>MCHub — Full Demo (Launcher, Upload, Versions, Admin, Stats)</title>
+<meta name="description" content="Demo Minecraft hub: launcher UI, uploader, version history, admin panel, download stats. Local demo only." />
+<style>
+  :root{
+    --bg:#071522; --card:#0f1724; --muted:#9fb0c7; --accent:#ff8a00; --glass:rgba(255,255,255,0.03);
+    --maxw:1100px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter, "Noto Sans Bengali", system-ui, Arial;background:linear-gradient(180deg,#03101a,#071422);color:#e7f6ff;min-height:100vh}
+  .wrap{max-width:var(--maxw);margin:18px auto;padding:14px}
+  header{display:flex;gap:12px;align-items:center}
+  .logo{display:flex;gap:10px;align-items:center}
+  .mark{width:56px;height:56px;border-radius:10px;background:linear-gradient(135deg,#12c2e9,#c471ed);display:flex;align-items:center;justify-content:center;font-weight:900;color:#071022}
+  h1{margin:0;font-size:20px}
+  .small{font-size:13px;color:var(--muted)}
+
+  nav{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+  nav button{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:8px 12px;border-radius:8px;color:var(--muted);cursor:pointer}
+  nav button.active{background:var(--accent);color:#071022;border:0}
+
+  /* layout */
+  .grid{display:grid;grid-template-columns:1fr 360px;gap:14px;margin-top:12px}
+  @media(max-width:920px){ .grid{grid-template-columns:1fr} nav{justify-content:flex-start} }
+
+  .card{background:var(--card);padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,0.03);box-shadow:0 10px 30px rgba(0,0,0,0.6)}
+  .hero{display:flex;gap:12px;align-items:center}
+
+  select,input,textarea{width:100%;padding:9px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+  .btn{padding:10px 12px;border-radius:8px;border:0;background:var(--accent);color:#071022;font-weight:700;cursor:pointer}
+  .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted)}
+  .btn.small{padding:6px 8px;font-size:13px}
+
+  /* local tiles */
+  .grid-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:12px}
+  .tile{padding:10px;border-radius:8px;background:var(--glass);display:flex;flex-direction:column;gap:8px}
+  .tile .meta{font-size:13px;color:var(--muted)}
+
+  /* uploader */
+  .upload-area{border:2px dashed rgba(255,255,255,0.04);padding:12px;border-radius:8px;text-align:center;color:var(--muted)}
+  .file-list{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+
+  /* versions */
+  .version-item{display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:8px;background:var(--glass);border:1px solid rgba(255,255,255,0.02)}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:8px;text-align:left;border-bottom:1px solid rgba(255,255,255,0.02);font-size:13px;color:#eaf7ff}
+
+  /* stats */
+  .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+  .stat{background:rgba(255,255,255,0.02);padding:12px;border-radius:8px;text-align:center}
+  @media(max-width:720px){ .stat-grid{grid-template-columns:repeat(2,1fr)} }
+
+  /* little animations */
+  .pulse{animation:pulse 1.6s infinite}
+  @keyframes pulse{0%{transform:scale(1)}50%{transform:scale(1.02)}100%{transform:scale(1)}}
+
+  footer{margin-top:18px;color:var(--muted);font-size:13px;text-align:center;padding-bottom:30px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">
+      <div class="mark">MC</div>
+      <div>
+        <h1>MCHub — Full HTML Demo</h1>
+        <div class="small">Launcher UI • Uploader • Version History • Admin • Stats (client-side demo)</div>
+      </div>
+    </div>
+
+    <nav aria-label="main nav">
+      <button data-page="launcher" class="active">Launcher</button>
+      <button data-page="upload">Uploader</button>
+      <button data-page="versions">Version History</button>
+      <button data-page="stats">Statistics</button>
+      <button data-page="admin">Admin</button>
+    </nav>
+  </header>
+
+  <div class="grid">
+    <main>
+      <!-- LAUNCHER -->
+      <section id="page-launcher" class="card page" style="display:block">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <h2 style="margin:0">Launcher-style UI</h2>
+            <div class="small">Demo launcher with local uploads integration. "Play" is UI-only.</div>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button id="refreshLocal" class="btn small btn-ghost">Refresh</button>
+            <button id="openUploaderQuick" class="btn small btn-ghost">Upload</button>
+          </div>
+        </div>
+
+        <div class="hero" style="margin-top:12px">
+          <div style="width:120px;height:120px;background:linear-gradient(135deg,#0b2237,#132c3f);border-radius:12px;display:flex;align-items:center;justify-content:center">
+            <div style="text-align:center;color:var(--muted)">ICON</div>
+          </div>
+
+          <div style="flex:1">
+            <div style="display:flex;gap:10px;align-items:center">
+              <div style="font-weight:800;font-size:18px">Minecraft — Demo</div>
+              <select id="localSelect" style="max-width:300px;margin-left:auto">
+                <option value="">Select local upload (resource/world)</option>
+              </select>
+            </div>
+
+            <div style="margin-top:12px;display:flex;gap:8px">
+              <button id="playBtn" class="btn pulse">Play (Demo)</button>
+              <button id="downloadSelected" class="btn.ghost btn small">Download Selected</button>
+              <button id="openFolderBtn" class="btn.ghost btn small">Open (Demo)</button>
+            </div>
+
+            <div style="margin-top:12px" class="small">Tip: Upload a `.mcpack` or `.mcworld` in Uploader and then select it here to download locally.</div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px;" class="card">
+          <h3 style="margin:0">Local Uploads Preview</h3>
+          <div id="localGrid" class="grid-tiles"></div>
+        </div>
+      </section>
+
+      <!-- UPLOADER -->
+      <section id="page-upload" class="card page" style="display:none;margin-top:12px">
+        <h2 style="margin:0">Resource Pack / World Uploader</h2>
+        <div class="small" style="margin-top:6px">Allowed: .mcpack, .mcworld, .zip, .schematic, .png. Executables blocked.</div>
+
+        <div class="upload-area" style="margin-top:12px">
+          <input id="fileInput" type="file" />
+          <input id="titleInput" placeholder="Title (optional)" style="margin-top:8px"/>
+          <textarea id="descInput" rows="3" placeholder="Description (optional)" style="margin-top:8px"></textarea>
+          <select id="typeSelect" style="margin-top:8px">
+            <option value="resource">Resource Pack</option>
+            <option value="world">World</option>
+            <option value="map">Map / Schematic</option>
+            <option value="texture">Texture</option>
+          </select>
+
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <button id="uploadBtn" class="btn" style="flex:1">Upload (local)</button>
+            <button id="clearLocal" class="btn.ghost" style="flex:1">Clear Local</button>
+          </div>
+        </div>
+
+        <div class="file-list" id="uploadsList"></div>
+      </section>
+
+      <!-- VERSIONS -->
+      <section id="page-versions" class="card page" style="display:none;margin-top:12px">
+        <h2 style="margin:0">Version History</h2>
+        <div class="small" style="margin-top:6px">Add official links or map your uploads to version entries.</div>
+
+        <div style="margin-top:12px;display:flex;gap:8px">
+          <input id="versionTag" placeholder="Version tag (e.g., 1.20.1)"/>
+          <input id="versionURL" placeholder="Download link (optional)"/>
+          <button id="addVersion" class="btn">Add</button>
+        </div>
+
+        <div id="versionsList" style="margin-top:12px"></div>
+      </section>
+
+      <!-- STATS -->
+      <section id="page-stats" class="card page" style="display:none;margin-top:12px">
+        <h2 style="margin:0">Download Statistics</h2>
+        <div class="small" style="margin-top:6px">All stats stored locally for demo.</div>
+
+        <div class="stat-grid" style="margin-top:12px">
+          <div class="stat"><div style="font-size:20px;font-weight:700" id="statDownloads">0</div><div class="small">Total Downloads</div></div>
+          <div class="stat"><div style="font-size:20px;font-weight:700" id="statUploads">0</div><div class="small">Total Uploads</div></div>
+          <div class="stat"><div style="font-size:20px;font-weight:700" id="statVersions">0</div><div class="small">Total Versions</div></div>
+        </div>
+
+        <div style="margin-top:12px">
+          <h4 style="margin:0 0 8px 0">Top Files (recent)</h4>
+          <div id="topFiles"></div>
+        </div>
+      </section>
+
+      <!-- ADMIN -->
+      <section id="page-admin" class="card page" style="display:none;margin-top:12px">
+        <h2 style="margin:0">Admin Panel (Demo)</h2>
+        <div class="small" style="margin-top:6px">Demo password is <code>admin123</code>. Frontend-only — not secure for production.</div>
+
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <input id="adminPass" placeholder="Password" type="password"/>
+          <button id="adminLogin" class="btn">Login</button>
+        </div>
+
+        <div id="adminArea" style="margin-top:12px;display:none">
+          <h4>Manage Uploads</h4>
+          <div id="adminUploads"></div>
+
+          <h4 style="margin-top:12px">Manage Versions</h4>
+          <div id="adminVersions"></div>
+
+          <div style="margin-top:12px;display:flex;gap:8px">
+            <button id="exportMeta" class="btn.ghost">Export Metadata</button>
+            <button id="wipeAll" class="btn.ghost">WIPE ALL (local)</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <aside>
+      <div class="card">
+        <h4 style="margin:0">Quick Actions</h4>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
+          <button id="goUploader" class="btn.ghost">Open Uploader</button>
+          <button id="goVersions" class="btn.ghost">View Versions</button>
+          <a class="btn" href="https://www.minecraft.net/en-us/download" target="_blank" rel="noopener">Official Download</a>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:12px">
+        <h4 style="margin:0">Safety Notes</h4>
+        <div class="small" style="margin-top:8px;color:var(--muted)">
+          • This demo does NOT host pirated/cracked files.<br>
+          • For production add server, authentication, virus-scan, moderation.<br>
+          • Executables blocked. Only upload files you own or may distribute.
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <footer>© 2025 MCHub Demo — Local client demo only. Legal & safe content only.</footer>
+</div>
+
+<!-- small click sound -->
+<audio id="clickSound" src="" preload="auto"></audio>
+
+<script>
+/* ============================
+   IndexedDB helper (meta + blobs)
+   ============================ */
+const DB_NAME = 'mchub_full_db';
+const META_STORE = 'meta';
+const BLOB_STORE = 'blobs';
+
+function openDB(){
+  return new Promise((res,rej)=>{
+    const req = indexedDB.open(DB_NAME,1);
+    req.onupgradeneeded = e=>{
+      const db = e.target.result;
+      if(!db.objectStoreNames.contains(META_STORE)) db.createObjectStore(META_STORE, { keyPath: 'id' });
+      if(!db.objectStoreNames.contains(BLOB_STORE)) db.createObjectStore(BLOB_STORE, { keyPath: 'id' });
+    };
+    req.onsuccess = e => res(e.target.result);
+    req.onerror = e => rej(e);
+  });
+}
+async function putMeta(m){ const db = await openDB(); return new Promise((res,rej)=>{ const tx = db.transaction(META_STORE,'readwrite'); tx.objectStore(META_STORE).put(m); tx.oncomplete=()=>res(true); tx.onerror=()=>rej(false); });}
+async function getAllMeta(){ const db = await openDB(); return new Promise((res,rej)=>{ const tx = db.transaction(META_STORE,'readonly'); const r = tx.objectStore(META_STORE).getAll(); r.onsuccess=()=>res(r.result || []); r.onerror=()=>rej([]); });}
+async function deleteMeta(id){ const db = await openDB(); return new Promise((res,rej)=>{ const tx = db.transaction(META_STORE,'readwrite'); tx.objectStore(META_STORE).delete(id); tx.oncomplete=()=>res(true); tx.onerror=()=>rej(false); });}
+
+async function putBlob(id, blob){ const db = await openDB(); return new Promise((res,rej)=>{ const tx = db.transaction(BLOB_STORE,'readwrite'); tx.objectStore(BLOB_STORE).put({id,blob}); tx.oncomplete=()=>res(true); tx.onerror=()=>rej(false); });}
+async function getBlob(id){ const db = await openDB(); return new Promise((res,rej)=>{ const tx = db.transaction(BLOB_STORE,'readonly'); const r = tx.objectStore(BLOB_STORE).get(id); r.onsuccess=()=>res(r.result?.blob || null); r.onerror=()=>rej(null); });}
+async function deleteBlob(id){ const db = await openDB(); return new Promise((res,rej)=>{ const tx = db.transaction(BLOB_STORE,'readwrite'); tx.objectStore(BLOB_STORE).delete(id); tx.oncomplete=()=>res(true); tx.onerror=()=>rej(false); });}
+async function clearAll(){ const db = await openDB(); return new Promise((res,rej)=>{ const tx = db.transaction([META_STORE,BLOB_STORE],'readwrite'); tx.objectStore(META_STORE).clear(); tx.objectStore(BLOB_STORE).clear(); tx.oncomplete=()=>res(true); tx.onerror=()=>rej(false); });}
+
+/* ============================
+   Utilities & state
+   ============================ */
+const allowedExt = ['mcpack','mcworld','zip','schematic','png'];
+const blockedExt = ['exe','msi','bat','sh','cmd','com','scr'];
+const uid = (p='id') => p + '_' + Math.random().toString(36).slice(2,9);
+
+let downloadsCount = Number(localStorage.getItem('mchub_downloads')||0);
+
+/* ============================
+   Navigation
+   ============================ */
+document.querySelectorAll('nav button').forEach(b=>{
+  b.addEventListener('click', ()=> {
+    document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    const page = b.getAttribute('data-page');
+    document.querySelectorAll('.page').forEach(p=>p.style.display='none');
+    document.getElementById('page-' + page).style.display = 'block';
+    // on open actions
+    if(page === 'versions') renderVersions();
+    if(page === 'upload') renderUploadsList();
+    if(page === 'launcher') refreshLocalList();
+    if(page === 'stats') updateStatsUI();
+    if(page === 'admin') renderAdminArea();
+  });
+});
+
+/* quick buttons */
+document.getElementById('openUploaderQuick').addEventListener('click', ()=> document.querySelector('nav button[data-page="upload"]').click());
+document.getElementById('goUploader')?.addEventListener('click', ()=> document.querySelector('nav button[data-page="upload"]').click());
+document.getElementById('goVersions')?.addEventListener('click', ()=> document.querySelector('nav button[data-page="versions"]').click());
+
+/* ============================
+   Init / render helpers
+   ============================ */
+async function refreshLocalList(){
+  const metas = await getAllMeta();
+  const sel = document.getElementById('localSelect');
+  sel.innerHTML = '<option value="">Select local content (resource/world)</option>';
+  const grid = document.getElementById('localGrid');
+  grid.innerHTML = '';
+  metas.slice().reverse().forEach(m=>{
+    const opt = document.createElement('option'); opt.value = m.id; opt.textContent = m.title || m.filename; sel.appendChild(opt);
+
+    const t = document.createElement('div'); t.className='tile card';
+    t.innerHTML = `<div style="font-weight:700">${escape(m.title||m.filename)}</div>
+                   <div class="meta">${escape(m.type)} • ${new Date(m.created).toLocaleString()}</div>
+                   <div style="display:flex;gap:8px;margin-top:6px">
+                     <button class="btn.small btn" data-action="dl" data-id="${m.id}">Download</button>
+                     <button class="btn.small btn.ghost" data-action="del" data-id="${m.id}">Delete</button>
+                   </div>`;
+    grid.appendChild(t);
+  });
+  renderUploadsList();
+  updateStatsUI();
+}
+
+function escape(s){ return String(s||'').replace(/[&<>"']/g, (m)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+/* handle local tile clicks */
+document.getElementById('localGrid').addEventListener('click', async (ev)=>{
+  const btn = ev.target.closest('button'); if(!btn) return;
+  const act = btn.getAttribute('data-action'), id = btn.getAttribute('data-id');
+  if(act === 'dl'){
+    const blob = await getBlob(id);
+    if(!blob){ alert('ফাইল পাওয়া যায়নি'); return; }
+    const meta = (await getAllMeta()).find(x=>x.id === id) || {};
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = meta.filename || 'file.bin'; document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+    downloadsCount++; localStorage.setItem('mchub_downloads', downloadsCount);
+    updateStatsUI();
+  } else if(act === 'del'){
+    if(!confirm('Delete local upload?')) return;
+    await deleteMeta(id); await deleteBlob(id);
+    await refreshLocalList();
+  }
+});
+
+/* launcher actions */
+document.getElementById('playBtn').addEventListener('click', ()=> {
+  const sel = document.getElementById('localSelect').value;
+  if(!sel){ alert('প্রথমে কোনো local content সিলেক্ট করো'); return; }
+  // playful demo
+  playClick(); alert('Play (demo) — real game must be launched via official Minecraft launcher.');
+});
+document.getElementById('downloadSelected').addEventListener('click', async ()=>{
+  const id = document.getElementById('localSelect').value;
+  if(!id){ alert('Select something first'); return; }
+  const blob = await getBlob(id);
+  if(!blob){ alert('File missing'); return; }
+  const meta = (await getAllMeta()).find(x=>x.id===id);
+  const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download=meta.filename||'file.bin'; a.click(); a.remove(); URL.revokeObjectURL(url);
+  downloadsCount++; localStorage.setItem('mchub_downloads', downloadsCount); updateStatsUI();
+});
+
+/* ============================
+   Uploader logic
+   ============================ */
+document.getElementById('uploadBtn').addEventListener('click', async ()=>{
+  const f = document.getElementById('fileInput').files[0];
+  if(!f){ alert('ফাইল সিলেক্ট করো'); return; }
+  const ext = (f.name.split('.').pop()||'').toLowerCase();
+  if(blockedExt.includes(ext)){ alert('Executable files আপলোড করা যাবে না'); return; }
+  if(!allowedExt.includes(ext)){ alert('Allowed only: ' + allowedExt.join(', ')); return; }
+  const id = uid('file');
+  const meta = { id, filename: f.name, title: (document.getElementById('titleInput').value||'').trim() || f.name, desc: (document.getElementById('descInput').value||'').trim(), type: document.getElementById('typeSelect').value, created: Date.now()};
+  await putMeta(meta);
+  await putBlob(id, f);
+  document.getElementById('fileInput').value=''; document.getElementById('titleInput').value=''; document.getElementById('descInput').value='';
+  playClick(); alert('আপলোড সম্পন্ন (local demo). সার্ভারে রাখতে চাইলে backend দরকার।');
+  await refreshLocalList();
+});
+
+document.getElementById('clearLocal').addEventListener('click', async ()=>{
+  if(!confirm('Clear all local uploads (demo)?')) return;
+  await clearAll(); downloadsCount = 0; localStorage.setItem('mchub_downloads', downloadsCount);
+  await refreshLocalList(); updateStatsUI(); alert('Cleared local demo data');
+});
+
+async function renderUploadsList(){
+  const metas = await getAllMeta();
+  const wrap = document.getElementById('uploadsList');
+  wrap.innerHTML = '';
+  if(metas.length===0){ wrap.innerHTML = '<div class="small">No local uploads yet.</div>'; return; }
+  metas.slice().reverse().forEach(m=>{
+    const div = document.createElement('div'); div.className='version-item';
+    div.innerHTML = `<div>
+      <div style="font-weight:700">${escape(m.title)}</div>
+      <div class="small">${escape(m.filename)} • ${escape(m.type)} • ${new Date(m.created).toLocaleString()}</div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn.small btn" data-dl="${m.id}">Download</button>
+      <button class="btn.small btn.ghost" data-copy="${m.id}">Copy info</button>
+    </div>`;
+    wrap.appendChild(div);
+  });
+}
+
+/* handle uploads list button */
+document.getElementById('uploadsList').addEventListener('click', async (e)=>{
+  const btn = e.target.closest('button'); if(!btn) return;
+  if(btn.dataset.dl){ const id = btn.dataset.dl; const blob = await getBlob(id); if(!blob) return alert('missing'); const meta = (await getAllMeta()).find(x=>x.id===id); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download = meta.filename||'file'; a.click(); a.remove(); URL.revokeObjectURL(url); downloadsCount++; localStorage.setItem('mchub_downloads', downloadsCount); updateStatsUI(); }
+  if(btn.dataset.copy){ const id = btn.dataset.copy; const meta = (await getAllMeta()).find(x=>x.id===id); navigator.clipboard?.writeText(JSON.stringify({title:meta.title, filename:meta.filename, type:meta.type}))?.then(()=>alert('Copied meta to clipboard')); }
+});
+
+/* ============================
+   Versions logic
+   ============================ */
+document.getElementById('addVersion').addEventListener('click', ()=>{
+  const tag = (document.getElementById('versionTag').value||'').trim();
+  const url = (document.getElementById('versionURL').value||'').trim();
+  if(!tag){ alert('Version tag দিন'); return; }
+  const versions = JSON.parse(localStorage.getItem('mchub_versions') || '[]');
+  versions.unshift({ id: uid('v'), tag, url, added: Date.now() });
+  localStorage.setItem('mchub_versions', JSON.stringify(versions));
+  document.getElementById('versionTag').value=''; document.getElementById('versionURL').value='';
+  renderVersions(); updateStatsUI();
+});
+
+function renderVersions(){
+  const wrap = document.getElementById('versionsList');
+  const versions = JSON.parse(localStorage.getItem('mchub_versions') || '[]');
+  wrap.innerHTML = '';
+  if(versions.length===0){ wrap.innerHTML = '<div class="small">No versions yet.</div>'; document.getElementById('statVersions').textContent = 0; return; }
+  versions.forEach(v=>{
+    const div = document.createElement('div'); div.className='version-item';
+    div.innerHTML = `<div>
+      <div style="font-weight:700">${escape(v.tag)}</div>
+      <div class="small">${v.url || 'No link'} • ${new Date(v.added).toLocaleString()}</div>
+    </div>
+    <div style="display:flex;gap:8px">
+      ${v.url?`<a class="btn.small btn" href="${v.url}" target="_blank">Open</a>`:''}
+      <button class="btn.small btn.ghost" data-delv="${v.id}">Delete</button>
+    </div>`;
+    wrap.appendChild(div);
+  });
+  document.getElementById('statVersions').textContent = versions.length;
+}
+
+/* delete version */
+document.getElementById('versionsList').addEventListener('click', (e)=>{
+  const btn = e.target.closest('button'); if(!btn) return;
+  if(btn.dataset.delv){
+    if(!confirm('Delete version?')) return;
+    const id = btn.dataset.delv;
+    const versions = JSON.parse(localStorage.getItem('mchub_versions') || '[]').filter(x=>x.id!==id);
+    localStorage.setItem('mchub_versions', JSON.stringify(versions));
+    renderVersions();
+  }
+});
+
+/* ============================
+   Stats & admin
+   ============================ */
+function updateStatsUI(){
+  document.getElementById('statDownloads').textContent = downloadsCount;
+  getAllMeta().then(m=>{
+    document.getElementById('statUploads').textContent = m.length;
+    // top files (recent)
+    const top = document.getElementById('topFiles'); top.innerHTML = '';
+    if(m.length===0){ top.innerHTML = '<div class="small">No files</div>'; return; }
+    m.slice().reverse().slice(0,5).forEach(it=>{
+      const d = document.createElement('div'); d.className='small'; d.style.marginBottom='6px';
+      d.innerHTML = `<strong>${escape(it.title||it.filename)}</strong> • ${escape(it.type)} • ${new Date(it.created).toLocaleString()}`;
+      top.appendChild(d);
+    });
+  });
+}
+
+/* ADMIN */
+document.getElementById('adminLogin').addEventListener('click', ()=>{
+  const pass = document.getElementById('adminPass').value;
+  if(pass === 'admin123'){ document.getElementById('adminArea').style.display='block'; renderAdminArea(); alert('Admin logged in (demo)'); }
+  else alert('Wrong password');
+});
+
+async function renderAdminArea(){
+  const metas = await getAllMeta();
+  const wrap = document.getElementById('adminUploads');
+  if(metas.length===0){ wrap.innerHTML = '<div class="small">No uploads</div>'; } else {
+    let html = '<table><thead><tr><th>Title</th><th>Filename</th><th>Type</th><th>Uploaded</th><th>Actions</th></tr></thead><tbody>';
+    metas.slice().reverse().forEach(m=>{
+      html += `<tr><td>${escape(m.title)}</td><td>${escape(m.filename)}</td><td>${escape(m.type)}</td><td>${new Date(m.created).toLocaleString()}</td>
+               <td><button class="btn.small btn" data-admin-dl="${m.id}">DL</button>
+               <button class="btn.small btn.ghost" data-admin-del="${m.id}">Del</button></td></tr>`;
+    });
+    html += '</tbody></table>';
+    wrap.innerHTML = html;
+  }
+
+  // admin versions
+  const versions = JSON.parse(localStorage.getItem('mchub_versions') || '[]');
+  const vwrap = document.getElementById('adminVersions');
+  if(versions.length===0) vwrap.innerHTML = '<div class="small">No versions</div>';
+  else {
+    let html = '<table><thead><tr><th>Tag</th><th>Link</th><th>Added</th><th>Action</th></tr></thead><tbody>';
+    versions.slice().forEach(v=> html+= `<tr><td>${escape(v.tag)}</td><td>${escape(v.url||'')}</td><td>${new Date(v.added).toLocaleString()}</td><td><button class="btn.small btn.ghost" data-admin-delv="${v.id}">Del</button></td></tr>`);
+    html += '</tbody></table>';
+    vwrap.innerHTML = html;
+  }
+}
+
+/* admin actions in table */
+document.getElementById('adminUploads').addEventListener('click', async (e)=>{
+  const btn = e.target.closest('button'); if(!btn) return;
+  if(btn.dataset.adminDl){ const id = btn.dataset.adminDl; const blob = await getBlob(id); if(!blob) return alert('missing blob'); const meta = (await getAllMeta()).find(x=>x.id===id); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download = meta.filename||'file'; a.click(); a.remove(); URL.revokeObjectURL(url); downloadsCount++; localStorage.setItem('mchub_downloads', downloadsCount); updateStatsUI(); }
+  if(btn.dataset.adminDel){ if(!confirm('Delete upload?')) return; const id = btn.dataset.adminDel; await deleteMeta(id); await deleteBlob(id); renderAdminArea(); refreshLocalList(); updateStatsUI(); }
+});
+document.getElementById('adminVersions').addEventListener('click', (e)=>{
+  const btn = e.target.closest('button'); if(!btn) return;
+  if(btn.dataset.adminDelv){ if(!confirm('Delete version?')) return; const id = btn.dataset.adminDelv; const versions = JSON.parse(localStorage.getItem('mchub_versions') || '[]').filter(v=>v.id!==id); localStorage.setItem('mchub_versions', JSON.stringify(versions)); renderAdminArea(); renderVersions(); updateStatsUI(); }
+});
+
+document.getElementById('exportMeta').addEventListener('click', async ()=>{
+  const metas = await getAllMeta(); const versions = JSON.parse(localStorage.getItem('mchub_versions')||'[]'); const payload = {metas, versions, downloads:downloadsCount, exportedAt:Date.now()};
+  const blob = new Blob([JSON.stringify(payload,null,2)], {type:'application/json'}); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'mchub_export_'+Date.now()+'.json'; a.click(); a.remove();
+});
+
+document.getElementById('wipeAll').addEventListener('click', async ()=>{
+  if(!confirm('Wipe all local demo data?')) return; await clearAll(); localStorage.removeItem('mchub_versions'); downloadsCount = 0; localStorage.setItem('mchub_downloads', downloadsCount); refreshLocalList(); renderUploadsList(); renderVersions(); renderAdminArea(); updateStatsUI(); alert('All wiped (local demo)');
+});
+
+/* ============================
+   Page events & init
+   ============================ */
+document.getElementById('refreshLocal').addEventListener('click', refreshLocalList);
+
+async function init(){
+  // load counts
+  downloadsCount = Number(localStorage.getItem('mchub_downloads')||0);
+  // preload sound (tiny click)
+  const clickAudio = document.getElementById('clickSound');
+  // create very short click tone programmatically if possible (fallback silent)
+  try{
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator(); const g = ctx.createGain();
+    o.type='square'; o.frequency.value=800; g.gain.value=0.0001; // very soft
+    o.connect(g); g.connect(ctx.destination); o.start(); setTimeout(()=>{ o.stop(); ctx.close(); }, 30);
+  }catch(e){}
+  await refreshLocalList(); renderVersions(); renderUploadsList(); updateStatsUI();
+}
+init();
+
+/* ============================
+   Small UI helpers: sounds, click
+   ============================ */
+function playClick(){
+  // try quick oscillator beep for instant feedback (no external file)
+  try{
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator(); const g = ctx.createGain();
+    o.type = 'sine'; o.frequency.value = 800; g.gain.value = 0.02;
+    o.connect(g); g.connect(ctx.destination); o.start();
+    setTimeout(()=>{ o.stop(); ctx.close(); }, 60);
+  }catch(e){}
+}
+document.querySelectorAll('button').forEach(b=>b.addEventListener('click', ()=> playClick()));
+
+/* ============================
+   small helper: slash to focus search (uploader not heavy)
+   ============================ */
+window.addEventListener('keydown', (e)=> { if(e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA'){ e.preventDefault(); const p = document.querySelector('nav button.active').getAttribute('data-page'); if(p==='upload'){ document.getElementById('fileInput').focus(); } } });
+
+</script>
+</body>
+</html>
